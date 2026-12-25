@@ -76,6 +76,17 @@ RUN set -eux; \
     getent group postgres >/dev/null || groupadd -r postgres --gid=${POSTGRES_GID}; \
     getent passwd postgres >/dev/null || useradd -r -g postgres --uid=${POSTGRES_UID} \
         --home-dir=/var/lib/postgresql --shell=/bin/bash postgres; \
+    # postgresql-common 294+ 自带 tmpfiles.d 条目，且 postinst 会执行
+    # systemd-tmpfiles --create，把上面两个目录的权限/属主重置成包默认值，
+    # 破坏任意 UID 启动。在 /usr/local/lib/tmpfiles.d 放同名覆盖
+    #（优先级高于 /usr/lib/tmpfiles.d），与 docker-library/postgres#1428 一致。
+    install --directory --owner postgres --group postgres --mode 1777 /var/lib/postgresql; \
+    install --directory --owner postgres --group postgres --mode 3777 /run/postgresql; \
+    mkdir -p /usr/local/lib/tmpfiles.d; \
+    printf '%s\n' \
+        'd /var/lib/postgresql 1777 postgres postgres' \
+        'd /run/postgresql 3777 postgres postgres' \
+        > /usr/local/lib/tmpfiles.d/postgresql-common.conf; \
     apt-get install -y --no-install-recommends \
         postgresql-common libnss-wrapper xz-utils zstd less wget ca-certificates; \
     sed -ri 's/#(create_main_cluster) .*$/\1 = false/' /etc/postgresql-common/createcluster.conf; \
@@ -89,8 +100,6 @@ RUN set -eux; \
     echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen; \
     locale-gen; \
     for loc in ${EXTRA_LOCALES}; do localedef -i "${loc%%.*}" -f "${loc#*.}" "$loc"; done; \
-    install --directory --owner postgres --group postgres --mode 1777 /var/lib/postgresql; \
-    install --directory --owner postgres --group postgres --mode 3777 /var/run/postgresql; \
     mkdir /docker-entrypoint-initdb.d; \
     dpkg-divert --add --rename --divert "/usr/share/postgresql/postgresql.conf.sample.dpkg" "/usr/share/postgresql/${PG_MAJOR}/postgresql.conf.sample"; \
     cp -v /usr/share/postgresql/postgresql.conf.sample.dpkg /usr/share/postgresql/postgresql.conf.sample; \

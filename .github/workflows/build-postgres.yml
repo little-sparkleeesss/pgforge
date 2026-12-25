@@ -153,8 +153,11 @@ jobs:
           postgres 用户 uid=999（对应 POSTGRES_UID）|useradd -r -g postgres --uid=999
           PGDG keyring 路径（我们 COPY 它）|/usr/local/share/keyrings/postgres.gpg.asc
           initdb 初始化脚本目录|mkdir /docker-entrypoint-initdb.d
-          /var/run/postgresql 权限|mode 3777 /var/run/postgresql
+          /run/postgresql 权限|mode 3777 /run/postgresql
           /var/lib/postgresql 权限|mode 1777 /var/lib/postgresql
+          tmpfiles.d 覆盖（防止 postgresql-common 重置权限）|/usr/local/lib/tmpfiles.d/postgresql-common.conf
+          tmpfiles.d 覆盖 /var/lib/postgresql|d /var/lib/postgresql 1777 postgres postgres
+          tmpfiles.d 覆盖 /run/postgresql|d /run/postgresql 3777 postgres postgres
           en_US.UTF-8 生成|echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
           docker-enforce-initdb.sh（我们 COPY 它）|docker-enforce-initdb.sh
           CHECKS
