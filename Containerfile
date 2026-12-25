@@ -1,4 +1,4 @@
-ARG PG_MAJOR=18
+ARG PG_MAJOR=19
 
 # Debian 发行版代号，同时决定下面两个 FROM，不能只改一个：
 # 上游镜像的 /etc/apt/sources.list.d/pgdg.list 里写死了对应的 apt 源代号
@@ -15,12 +15,12 @@ ARG PG_MAJOR=18
 # REFRESH COLLATION 流程处理。要钉死不动就把 CI 传的 build-arg 去掉。
 ARG DEBIAN_SUITE=trixie
 
-# 留空 = 始终装 PGDG 上最新的 18.x（重建即拿到安全更新）。
-# 需要可复现构建时传 --build-arg PG_VERSION=18.6-1.pgdg12+2。
+# 留空 = 始终装 PGDG 上最新的 19.x（重建即拿到安全更新）。
+# 需要可复现构建时传 --build-arg PG_VERSION=19.0-2.pgdg13+1。
 ARG PG_VERSION=
 
-# 同上：留空 = 装最新的 postgresql-18-pgauditlogtofile。
-# 想锁特定版本就传 --build-arg PGAUDITLOGTOFILE_VERSION=1.8.5-1.pgdg12+1。
+# 同上：留空 = 装最新的 postgresql-19-pgauditlogtofile。
+# 想锁特定版本就传 --build-arg PGAUDITLOGTOFILE_VERSION=1.8.7-2.pgdg13+1。
 ARG PGAUDITLOGTOFILE_VERSION=
 
 # ── 只作为「上游文件的来源」，最终镜像不包含它的任何层 ──
@@ -95,7 +95,7 @@ RUN set -eux; \
         postgresql-${PG_MAJOR}-pgvector \
         postgresql-${PG_MAJOR}-pgaudit \
         "$audit"; \
-    wget -q -P /tmp "https://github.com/supervc-stack/VectorChord/releases/download/${VCHORD}/postgresql-${PG_MAJOR}-vchord_${VCHORD}-1_$(dpkg --print-architecture).deb"; \
+    wget -q -P /tmp "https://github.com/pgsty/vchord/releases/download/${VCHORD}/postgresql-${PG_MAJOR}-vchord_${VCHORD}-1_$(dpkg --print-architecture).deb"; \
     apt-get install -y --no-install-recommends "/tmp/postgresql-${PG_MAJOR}-vchord_${VCHORD}-1_$(dpkg --print-architecture).deb"; \
     echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen; \
     locale-gen; \
